@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Happy Birthday | The Anchor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #D4AF37;
+            --gold-light: #F4D03F;
+            --gold-dark: #AA8A2E;
+            --gold-glow: rgba(212, 175, 55, 0.6);
+            --bg-dark: #050506;
+            --bg-velvet: #0a0809;
+            --text-white: #f5f5f5;
+            --text-muted: rgba(245, 245, 245, 0.75);
+            --glass-bg: rgba(10, 8, 9, 0.85);
+            --glass-border: rgba(212, 175, 55, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-white);
+            overflow-x: hidden;
+            line-height: 1.6;
+            /* Darker base background for contrast */
+            background: radial-gradient(circle at center, #0a0809, #000000);
+        }
+
+        /* --- ENHANCED MATRIX CANVAS --- */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 1; /* Full opacity for canvas */
+            background-color: rgba(0, 0, 0, 0.9); /* Solid base for canvas to draw on */
+        }
+
+        #dust-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 2;
+        }
+
+        .ambient-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1; overflow: hidden;
+            /* Reduced opacity so matrix is visible */
+            opacity: 0.4; 
+        }
+        .ambient-light {
+            position: absolute; border-radius: 50%;
+            filter: blur(120px); opacity: 0;
+            animation: fadeInLight 4s ease forwards;
+        }
+        .light-1 {
+            width: clamp(300px, 60vw, 900px); height: clamp(300px, 60vw, 900px);
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.2), transparent 70%);
+            top: -15%; right: -10%;
+            animation: fadeInLight 6s ease forwards, drift1 40s ease-in-out infinite;
+        }
+        .light-2 {
+            width: clamp(200px, 45vw, 700px); height: clamp(200px, 45vw, 700px);
+            background: radial-gradient(circle, rgba(170, 138, 46, 0.15), transparent 70%);
+            bottom: -15%; left: -10%;
+            animation: fadeInLight 6s ease forwards 1s, drift2 35s ease-in-out infinite;
+        }
+        @keyframes fadeInLight { to { opacity: 1; } }
+        @keyframes drift1 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-5%, 5%) scale(1.1); } }
+        @keyframes drift2 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(5%, -5%) scale(1.1); } }
+
+        .cinematic-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark); z-index: 1000;
+            display: flex; justify-content: center; align-items: center;
+            transition: opacity 1.5s ease, visibility 1.5s;
+        }
+        .cinematic-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        .section {
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            position: relative; z-index: 10;
+            padding: 2rem;
+        }
+        @media (max-width: 768px) { .section { padding: 3rem 1.5rem; } }
+
+        /* Hero Section */
+        .hero-card {
+            text-align: center;
+            background: linear-gradient(160deg, rgba(15, 12, 10, 0.92), rgba(5, 5, 5, 0.98));
+            padding: clamp(2.5rem, 8vw, 6rem) clamp(1.5rem, 8vw, 8rem);
+            border-radius: 4px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 50px 100px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(24px);
+            max-width: 90%; width: 1000px;
+            opacity: 0;
+            animation: heroReveal 2s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.5s;
+            position: relative;
+            touch-action: none;
+        }
+        .hero-card::before {
+            content: '';
+            position: absolute;
+            top: clamp(8px, 2vw, 20px); left: clamp(8px, 2vw, 20px);
+            right: clamp(8px, 2vw, 20px); bottom: clamp(8px, 2vw, 20px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            pointer-events: none;
+        }
+        @keyframes heroReveal {
+            0% { opacity: 0; transform: perspective(1000px) rotateX(5deg) translateY(50px) scale(0.98); filter: blur(5px); }
+            100% { opacity: 1; transform: perspective(1000px) rotateX(0deg) translateY(0) scale(1); filter: blur(0); }
+        }
+        .hero-icon {
+            font-size: clamp(3rem, 10vw, 5rem);
+            margin-bottom: clamp(1rem, 4vw, 2rem);
+            display: inline-block;
+            opacity: 0;
+            animation: iconReveal 1.5s ease forwards 1.2s;
+            filter: drop-shadow(0 0 25px rgba(212, 175, 55, 0.8));
+        }
+        @keyframes iconReveal {
+            0% { opacity: 0; transform: scale(0.5) rotate(-15deg); }
+            70% { transform: scale(1.1) rotate(5deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.5rem, 9vw, 5.5rem);
+            font-weight: 700;
+            background: linear-gradient(160deg, #fff, var(--gold), var(--gold-dark));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: titleReveal 1.5s ease forwards 1.5s;
+            position: relative;
+            display: inline-block;
+        }
+        .hero-title::after {
+            content: '';
+            position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%);
+            width: clamp(40px, 10vw, 80px); height: 3px;
+            background: var(--gold);
+            box-shadow: 0 0 15px var(--gold-glow);
+        }
+        @keyframes titleReveal {
+            0% { opacity: 0; transform: translateY(30px); letter-spacing: 20px; filter: blur(4px); }
+            100% { opacity: 1; transform: translateY(0); letter-spacing: 3px; filter: blur(0); }
+        }
+        .hero-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2rem, 7vw, 4rem);
+            font-weight: 300; font-style: italic;
+            color: var(--text-white);
+            margin-top: 2rem; margin-bottom: clamp(1.5rem, 5vw, 3rem);
+            opacity: 0;
+            animation: nameReveal 1.2s ease forwards 2.2s;
+            text-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+        @keyframes nameReveal {
+            0% { opacity: 0; transform: translateY(20px); filter: blur(4px); }
+            100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+        .typewriter-container {
+            min-height: 2em;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0;
+            animation: fadeIn 1s ease forwards 3s;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+        .typewriter-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(1rem, 3vw, 1.5rem);
+            color: var(--text-muted); letter-spacing: 1px;
+        }
+        .cursor {
+            display: inline-block; width: 2px;
+            height: 1.2em; background: var(--gold);
+            margin-left: 4px;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+            box-shadow: 0 0 8px var(--gold-glow);
+        }
+        @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+        .scroll-indicator {
+            position: absolute; bottom: 10%; left: 50%; transform: translateX(-50%);
+            opacity: 0; animation: fadeIn 1s ease forwards 10s;
+        }
+        .scroll-line { width: 1px; height: 60px; background: linear-gradient(180deg, var(--gold), transparent); animation: scrollPulse 2s ease-in-out infinite; }
+        @keyframes scrollPulse { 0%, 100% { opacity: 0.3; transform: scaleY(1); } 50% { opacity: 0.6; transform: scaleY(1.2); } }
+
+        /* Gallery Section */
+        .gallery-section {
+            background: linear-gradient(180deg, transparent 0%, rgba(5, 5, 5, 0.98) 20%);
+            padding: clamp(4rem, 10vw, 8rem) clamp(1rem, 3vw, 2rem);
+            width: 100%;
+        }
+        .section-header {
+            text-align: center;
+            margin-bottom: clamp(2rem, 5vw, 4rem);
+            opacity: 0; transform: translateY(30px);
+            transition: all 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .section-header.visible { opacity: 1; transform: translateY(0); }
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 600; color: var(--text-white);
+            margin-bottom: clamp(0.5rem, 1vw, 1rem);
+            letter-spacing: 2px;
+        }
+        .section-subtitle {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+            font-weight: 400; font-style: italic;
+            color: var(--gold); letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: clamp(1.5rem, 4vw, 3.5rem);
+            max-width: 1100px; width: 100%; margin: 0 auto;
+        }
+        .gallery-card {
+            background: var(--glass-bg);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            overflow: hidden;
+            backdrop-filter: blur(15px);
+            opacity: 0;
+            transform: translateY(80px) scale(0.95);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+        .gallery-card.visible { opacity: 1; transform: translateY(0) scale(1); }
+        .gallery-card:hover, .gallery-card:active {
+            transform: translateY(-10px);
+            border-color: var(--gold);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+        }
+        .card-image {
+            width: 100%;
+            height: calc(180px + 15vw);
+            max-height: 400px;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-image img {
+            width: 100%; height: 100%; object-fit: cover;
+            filter: grayscale(100%) brightness(0.8) sepia(0.2);
+            transition: all 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: scale(1.1);
+        }
+        .gallery-card:hover .card-image img, .gallery-card:active .card-image img {
+            filter: grayscale(0%) brightness(1) sepia(0);
+            transform: scale(1.15);
+        }
+        .play-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.8) 100%);
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.5s ease;
+        }
+        .gallery-card:hover .play-overlay, .gallery-card:active .play-overlay { opacity: 1; }
+        .play-btn {
+            width: clamp(50px, 12vw, 80px);
+            height: clamp(50px, 12vw, 80px);
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; transition: all 0.3s ease;
+            border: none; box-shadow: 0 10px 40px rgba(212, 175, 55, 0.3);
+            transform: scale(0.8); opacity: 0;
+        }
+        .gallery-card:hover .play-btn, .gallery-card:active .play-btn {
+            transform: scale(1); opacity: 1;
+        }
+        .play-btn svg { width: 32px; height: 32px; fill: var(--bg-dark); margin-left: 4px; }
+        .card-info {
+            padding: clamp(1rem, 4vw, 2rem);
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+            border-top: 1px solid rgba(212, 175, 55, 0.1);
+        }
+        .card-title { font-family: 'Playfair Display', serif; font-size: clamp(1.2rem, 3vw, 1.6rem); font-weight: 500; color: var(--text-white); margin-bottom: 0.5rem; }
+        .card-song { font-family: 'Cormorant Garamond', serif; font-size: clamp(0.9rem, 2vw, 1rem); font-weight: 600; color: var(--gold); letter-spacing: 2px; }
+
+        /* Milestone Section */
+        .milestone-section { background: radial-gradient(ellipse at center, rgba(212, 175, 55, 0.02) 0%, transparent 60%); }
+        .milestone-card {
+            text-align: center;
+            background: linear-gradient(160deg, rgba(15, 12, 10, 0.9), rgba(5, 5, 5, 0.95));
+            padding: clamp(2rem, 8vw, 4rem) clamp(1.5rem, 8vw, 6rem);
+            border-radius: 4px;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(24px);
+            max-width: 600px; width: 90%;
+            opacity: 0; transform: translateY(50px);
+            transition: all 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 0 100px rgba(0,0,0,0.4);
+            position: relative;
+        }
+        .milestone-card.visible { opacity: 1; transform: translateY(0); }
+        .milestone-card::after { content: ''; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; border: 1px solid rgba(212, 175, 55, 0.1); pointer-events: none; }
+        .milestone-title { font-family: 'Playfair Display', serif; font-size: clamp(1.5rem, 4vw, 2.4rem); font-weight: 500; color: var(--text-white); margin-bottom: 0.5rem; letter-spacing: 1px; }
+        .dob-text { font-family: 'Cormorant Garamond', serif; font-size: clamp(1rem, 2.5vw, 1.2rem); font-weight: 400; color: var(--gold); margin-bottom: 3rem; letter-spacing: 4px; text-transform: uppercase; }
+        .progress-bar { height: 2px; background: rgba(255, 255, 255, 0.05); margin-bottom: 3rem; position: relative; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold-dark), var(--gold), var(--gold-light)); transition: width 3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 0 20px var(--gold-glow); position: relative; }
+        .progress-fill::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: shimmer 2s infinite; }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        .age-display { margin-bottom: 1rem; }
+        .age-number { font-family: 'Playfair Display', serif; font-size: clamp(4rem, 15vw, 8rem); font-weight: 700; background: linear-gradient(160deg, #fff 30%, var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.2)); }
+        .age-label { font-family: 'Cormorant Garamond', serif; font-size: clamp(0.8rem, 2vw, 1rem); font-weight: 600; color: var(--text-muted); letter-spacing: 6px; text-transform: uppercase; margin-top: 1rem; }
+
+        /* Tribute Section */
+        .tribute-section { background: linear-gradient(180deg, rgba(5, 5, 5, 0.9) 0%, transparent 30%); min-height: 80vh; }
+        .tribute-card { text-align: center; max-width: 750px; opacity: 0; transform: translateY(50px); transition: all 1.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .tribute-card.visible { opacity: 1; transform: translateY(0); }
+        .tribute-icon { font-size: clamp(3rem, 8vw, 4.5rem); margin-bottom: clamp(1.5rem, 4vw, 2.5rem); display: inline-block; animation: floatIcon 6s ease-in-out infinite; filter: drop-shadow(0 0 30px var(--gold-glow)); }
+        @keyframes floatIcon { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-20px) rotate(5deg); } }
+        .tribute-message { font-family: 'Cormorant Garamond', serif; font-size: clamp(1.1rem, 3vw, 1.5rem); font-style: italic; font-weight: 400; color: var(--text-muted); line-height: 2.2; margin-bottom: clamp(2rem, 5vw, 3.5rem); }
+        .tribute-name { font-family: 'Playfair Display', serif; font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 600; color: var(--text-white); position: relative; display: inline-block; letter-spacing: 1px; }
+        .tribute-name::after { content: ''; position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%); width: 100px; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+
+        /* Music Control Button */
+        .music-control {
+            position: fixed; bottom: clamp(20px, 4vw, 30px); right: clamp(20px, 4vw, 30px);
+            width: 60px; height: 60px;
+            border-radius: 50%; background: rgba(10, 8, 9, 0.9);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(15px); cursor: pointer;
+            display: flex; justify-content: center; align-items: center; z-index: 100;
+            transition: all 0.4s ease; opacity: 0;
+            animation: fadeIn 1s ease forwards 11s;
+        }
+        .music-control:hover, .music-control:active { border-color: var(--gold); box-shadow: 0 0 40px var(--gold-glow); transform: scale(1.1); }
+        .music-control.playing { border-color: var(--gold); box-shadow: 0 0 40px var(--gold-glow); }
+        .music-control svg { width: 24px; height: 24px; fill: var(--gold); }
+
+        /* Now Playing Indicator */
+        .now-playing {
+            position: fixed; bottom: clamp(20px, 4vw, 30px); left: clamp(20px, 4vw, 30px);
+            background: rgba(10, 8, 9, 0.9); border: 1px solid var(--glass-border);
+            border-radius: 30px; padding: 12px 24px;
+            backdrop-filter: blur(15px); z-index: 100;
+            display: flex; align-items: center; gap: 12px;
+            opacity: 0; transform: translateY(20px); transition: all 0.4s ease;
+        }
+        .now-playing.visible { opacity: 1; transform: translateY(0); }
+        .now-playing .bars { display: flex; gap: 3px; align-items: flex-end; height: 16px; }
+        .now-playing .bar { width: 3px; background: var(--gold); border-radius: 2px; animation: soundBar 0.5s ease-in-out infinite alternate; }
+        .now-playing .bar:nth-child(1) { height: 8px; animation-delay: 0s; }
+        .now-playing .bar:nth-child(2) { height: 14px; animation-delay: 0.1s; }
+        .now-playing .bar:nth-child(3) { height: 10px; animation-delay: 0.2s; }
+        .now-playing .bar:nth-child(4) { height: 16px; animation-delay: 0.3s; }
+        @keyframes soundBar { to { height: 16px; } }
+        .now-playing .track-name { font-family: 'Cormorant Garamond', serif; font-size: clamp(0.8rem, 2vw, 0.95rem); color: var(--text-white); font-weight: 600; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+    <!-- Cinematic Overlay -->
+    <div class="cinematic-overlay" id="cinematic-overlay"></div>
+
+    <!-- Matrix Canvas -->
+    <canvas id="matrix-canvas"></canvas>
+    <!-- Diamond Dust -->
+    <canvas id="dust-canvas"></canvas>
+
+    <!-- Ambient Lights -->
+    <div class="ambient-container">
+        <div class="ambient-light light-1"></div>
+        <div class="ambient-light light-2"></div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="section hero-section" id="hero">
+        <div class="hero-card" id="hero-card">
+            <div class="hero-icon">👑</div>
+            <h1 class="hero-title">Happy Birthday</h1>
+            <h2 class="hero-name">The Anchor</h2>
+            <div class="typewriter-container">
+                <span class="typewriter-text" id="typewriter"></span><span class="cursor"></span>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- Gallery Section -->
+    <section class="section gallery-section" id="gallery">
+        <div class="section-header" id="gallery-header">
+            <h2 class="section-title">Memories & Melodies</h2>
+            <p class="section-subtitle">Tap to play music</p>
+        </div>
+        <div class="gallery-grid">
+            <div class="gallery-card" data-song="12">
+                <div class="card-image">
+                    <img src="assets/02.jpg" alt="Memory 1" onerror="this.src='https://placehold.co/600x400/000000/222222?text=Memory+1'">
+                    <div class="play-overlay">
+                        <button class="play-btn" data-index="0">
+                            <svg viewBox="0 0 24 24" class="play-icon"><path d="M8 5v14l11-7z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3 class="card-title">Memory One</h3>
+                    <p class="card-song"><span class="music-note">♫</span> Song: 12</p>
+                </div>
+            </div>
+            <div class="gallery-card" data-song="99">
+                <div class="card-image">
+                    <img src="assets/01.jpg" alt="Memory 2" onerror="this.src='https://placehold.co/600x400/000000/222222?text=Memory+2'">
+                    <div class="play-overlay">
+                        <button class="play-btn" data-index="1">
+                            <svg viewBox="0 0 24 24" class="play-icon"><path d="M8 5v14l11-7z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3 class="card-title">Memory Two</h3>
+                    <p class="card-song"><span class="music-note">♫</span> Song: 99</p>
+                </div>
+            </div>
+            <div class="gallery-card" data-song="birthday">
+                <div class="card-image">
+                    <img src="assets/03.jpg" alt="Memory 3" onerror="this.src='https://placehold.co/600x400/000000/222222?text=Memory+3'">
+                    <div class="play-overlay">
+                        <button class="play-btn" data-index="2">
+                            <svg viewBox="0 0 24 24" class="play-icon"><path d="M8 5v14l11-7z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-info">
+                    <h3 class="card-title">Memory Three</h3>
+                    <p class="card-song"><span class="music-note">♫</span> Song: Birthday</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Milestone Section -->
+    <section class="section milestone-section" id="milestone">
+        <div class="milestone-card" id="milestone-card">
+            <h2 class="milestone-title">Level Up Complete</h2>
+            <p class="dob-text">Born: 15 February 2000</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="age-display">
+                <div class="age-number" id="age-counter">0</div>
+                <p class="age-label">Years of Excellence</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tribute Section -->
+    <section class="section tribute-section" id="tribute">
+        <div class="tribute-card" id="tribute-card">
+            <div class="tribute-icon">✨</div>
+            <p class="tribute-message">
+                May this year bring greater victories,<br>
+                higher achievements,<br>
+                and the peace you truly deserve.
+            </p>
+            <h2 class="tribute-name">Happy Birthday, Big Brother</h2>
+        </div>
+    </section>
+
+    <!-- Now Playing Indicator -->
+    <div class="now-playing" id="now-playing">
+        <div class="bars">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+        <span class="track-name" id="track-name">Background Music</span>
+    </div>
+
+    <!-- Music Control -->
+    <button class="music-control" id="music-control" title="Play/Pause Background Music">
+        <svg viewBox="0 0 24 24" id="control-icon"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+
+    <!-- Audio Elements -->
+    <!-- IMPORTANT: Ensure background.mp3 is in the assets folder -->
+    <audio id="bg-music" src="assets/background.mp3" loop preload="auto"></audio>
+    <audio id="audio-0" src="assets/01.mp3" preload="auto"></audio>
+    <audio id="audio-1" src="assets/02.mp3" preload="auto"></audio>
+    <audio id="audio-2" src="assets/03.mp3" preload="auto"></audio>
+
+    <script>
+        // --- ENHANCED MATRIX RAIN LOGIC ---
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let drops = [];
+        const fontSize = 20; // Slightly larger font for clarity
+        const luxuryChars = '★ ♛ ♜ ♝ ♞ ♟ ♔ ♕ ♖ ♗ ♘ ♙ ♧ ♢ ♤ ♡ ♠ ♣ ♥ ♦';
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            drops = [];
+            const columns = Math.floor(width / fontSize);
+            for (let i = 0; i < columns; i++) {
+                drops[i] = Math.random() * (height / fontSize); // Random start
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function drawMatrix() {
+            // Long trail effect: low opacity fill creates the fade
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.font = `${fontSize}px serif`;
+            ctx.textBaseline = 'top';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = luxuryChars.charAt(Math.floor(Math.random() * luxuryChars.length));
+                const x = i * fontSize;
+                const y = drops[i] * fontSize;
+
+                // BRIGHTNESS LOGIC: Randomly make some symbols super bright (white/gold mix)
+                if (Math.random() > 0.98) {
+                     ctx.fillStyle = `rgba(255, 255, 255, 0.9)`; // Bright white accent
+                     ctx.shadowColor = '#FFFFFF';
+                     ctx.shadowBlur = 20;
+                } else {
+                     // Default Gold Color - High Visibility
+                     ctx.fillStyle = `rgba(212, 175, 55, 0.7)`; // Main gold color
+                     ctx.shadowColor = '#D4AF37';
+                     ctx.shadowBlur = 10;
+                }
+
+                ctx.fillText(text, x, y);
+                ctx.shadowBlur = 0;
+
+                // Reset drop to top randomly
+                if (drops[i] * fontSize > height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                
+                // Move drop down
+                drops[i] += 0.5; // Slower speed for clarity
+            }
+            requestAnimationFrame(drawMatrix);
+        }
+        drawMatrix();
+
+        // Diamond Dust
+        const dustCanvas = document.getElementById('dust-canvas');
+        const dustCtx = dustCanvas.getContext('2d');
+        let dustParticles = [];
+        const initDust = () => {
+            dustCanvas.width = window.innerWidth;
+            dustCanvas.height = window.innerHeight;
+            dustParticles = [];
+            const count = Math.floor(window.innerWidth / 15);
+            for (let i = 0; i < count; i++) dustParticles.push({ x: Math.random() * dustCanvas.width, y: Math.random() * dustCanvas.height, size: Math.random() * 1.5 + 0.5, speedY: Math.random() * 0.2 + 0.1, opacity: Math.random() * 0.5 + 0.2 });
+        };
+        window.addEventListener('resize', initDust);
+        initDust();
+        function animateDust() {
+            dustCtx.clearRect(0, 0, dustCanvas.width, dustCanvas.height);
+            dustParticles.forEach(p => {
+                p.y -= p.speedY; p.opacity -= 0.001;
+                if (p.y < 0 || p.opacity <= 0) { p.y = dustCanvas.height; p.opacity = Math.random() * 0.5 + 0.2; }
+                dustCtx.fillStyle = `rgba(255, 255, 255, ${p.opacity})`;
+                dustCtx.beginPath(); dustCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2); dustCtx.fill();
+            });
+            requestAnimationFrame(animateDust);
+        }
+        animateDust();
+
+        // --- Logic & Animations ---
+        const cinematicOverlay = document.getElementById('cinematic-overlay');
+        setTimeout(() => cinematicOverlay.classList.add('hidden'), 1500);
+
+        const bgMusic = document.getElementById('bg-music');
+        const musicControl = document.getElementById('music-control');
+        const controlIcon = document.getElementById('control-icon');
+        const nowPlaying = document.getElementById('now-playing');
+        const trackName = document.getElementById('track-name');
+        let bgMusicPlaying = false;
+
+        // --- MOBILE AUTO-PLAY FIX ---
+        function startMusicOnInteraction() {
+            if (bgMusicPlaying) return;
+            bgMusic.volume = 0.5;
+            bgMusic.play().then(() => {
+                bgMusicPlaying = true;
+                musicControl.classList.add('playing');
+                controlIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+                nowPlaying.classList.add('visible');
+                trackName.textContent = 'Background Music';
+                document.removeEventListener('click', startMusicOnInteraction);
+                document.removeEventListener('touchstart', startMusicOnInteraction);
+            }).catch(e => console.log("Waiting for interaction."));
+        }
+        document.addEventListener('click', startMusicOnInteraction);
+        document.addEventListener('touchstart', startMusicOnInteraction, { passive: true });
+
+        musicControl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (bgMusicPlaying) {
+                bgMusic.pause(); bgMusicPlaying = false;
+                musicControl.classList.remove('playing');
+                controlIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+                nowPlaying.classList.remove('visible');
+            } else {
+                startMusicOnInteraction();
+            }
+        });
+
+        // Typewriter
+        const typewriterEl = document.getElementById('typewriter');
+        const textToType = "To the man who leads with strength and inspires with silence.";
+        let charIndex = 0;
+        function typeWriter() {
+            if (charIndex < textToType.length) {
+                typewriterEl.textContent += textToType.charAt(charIndex++);
+                setTimeout(typeWriter, 60 + Math.random() * 40);
+            }
+        }
+        setTimeout(typeWriter, 3500);
+
+        // 3D Tilt Effect
+        const heroCard = document.getElementById('hero-card');
+        let currentX = 0, currentY = 0, aimX = 0, aimY = 0;
+        heroCard.addEventListener('mousemove', (e) => {
+            const rect = heroCard.getBoundingClientRect();
+            aimX = (rect.width / 2 - (e.clientX - rect.left)) / 25;
+            aimY = (rect.height / 2 - (e.clientY - rect.top)) / 25;
+        });
+        heroCard.addEventListener('mouseleave', () => { aimX = 0; aimY = 0; });
+        function animateTilt() {
+            currentX += (aimX - currentX) * 0.1;
+            currentY += (aimY - currentY) * 0.1;
+            heroCard.style.transform = `perspective(1000px) rotateY(${-currentX}deg) rotateX(${currentY}deg)`;
+            requestAnimationFrame(animateTilt);
+        }
+        animateTilt();
+
+        // Auto Scroll
+        setTimeout(() => document.getElementById('gallery').scrollIntoView({ behavior: 'smooth' }), 12000);
+
+        // Age Counter
+        function calculateAge() {
+            const dob = new Date(2000, 1, 15);
+            const today = new Date();
+            let age = today.getFullYear() - dob.getFullYear();
+            const m = today.getMonth() - dob.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+            return Math.max(0, age);
+        }
+
+        // Intersection Observer
+        const observerOptions = { threshold: 0.3 };
+        const galleryObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    document.getElementById('gallery-header').classList.add('visible');
+                    const cards = entry.target.querySelectorAll('.gallery-card');
+                    cards.forEach((card, index) => setTimeout(() => card.classList.add('visible'), 200 + (index * 150)));
+                    galleryObserver.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+        galleryObserver.observe(document.getElementById('gallery'));
+
+        let milestoneAnimated = false;
+        const milestoneObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && !milestoneAnimated) {
+                    milestoneAnimated = true;
+                    document.getElementById('milestone-card').classList.add('visible');
+                    setTimeout(() => {
+                        document.getElementById('progress-fill').style.width = '100%';
+                        const targetAge = calculateAge();
+                        const counter = document.getElementById('age-counter');
+                        let currentAge = 0;
+                        const counterInterval = setInterval(() => {
+                            if (currentAge < targetAge) counter.textContent = ++currentAge;
+                            else { clearInterval(counterInterval); createGoldParticles(); }
+                        }, 100);
+                    }, 600);
+                    milestoneObserver.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+        milestoneObserver.observe(document.getElementById('milestone'));
+
+        const tributeObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    document.getElementById('tribute-card').classList.add('visible');
+                    tributeObserver.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+        tributeObserver.observe(document.getElementById('tribute'));
+
+        function createGoldParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'gold-particle';
+                particle.style.cssText = `left:${30+Math.random()*40}%; top:50%; width:${2+Math.random()*3}px; height:${2+Math.random()*3}px; background:var(--gold); border-radius:50%; box-shadow:0 0 8px var(--gold-glow); position:absolute;`;
+                container.appendChild(particle);
+                const duration = 2 + Math.random() * 2;
+                const delay = Math.random() * 0.5;
+                particle.animate([
+                    { transform: 'translateY(0) scale(0)', opacity: 0 },
+                    { transform: 'translateY(0) scale(1)', opacity: 0.8, offset: 0.1 },
+                    { transform: `translateY(-${100 + Math.random() * 100}px) translateX(${Math.random() * 60 - 30}px) scale(0)`, opacity: 0 }
+                ], { duration: duration * 1000, delay: delay * 1000, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+                setTimeout(() => particle.remove(), (duration + delay) * 1000);
+            }
+        }
+
+        // Audio Players
+        const audioElements = [document.getElementById('audio-0'), document.getElementById('audio-1'), document.getElementById('audio-2')];
+        const playButtons = document.querySelectorAll('.play-btn');
+        let currentCardPlaying = -1;
+
+        function stopAllCardSongs() {
+            audioElements.forEach(audio => { audio.pause(); audio.currentTime = 0; });
+            playButtons.forEach(btn => {
+                btn.classList.remove('playing');
+                btn.querySelector('svg').innerHTML = '<path d="M8 5v14l11-7z"/>';
+            });
+            currentCardPlaying = -1;
+        }
+
+        playButtons.forEach((btn, index) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (bgMusicPlaying) { bgMusic.pause(); bgMusicPlaying = false; musicControl.classList.remove('playing'); controlIcon.innerHTML = '<path d="M8 5v14l11-7z"/>'; }
+                if (currentCardPlaying === index) { stopAllCardSongs(); nowPlaying.classList.remove('visible'); }
+                else {
+                    stopAllCardSongs();
+                    audioElements[index].volume = 0.7;
+                    audioElements[index].play();
+                    btn.classList.add('playing');
+                    btn.querySelector('svg').innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+                    nowPlaying.classList.add('visible');
+                    trackName.textContent = btn.closest('.gallery-card').querySelector('.card-title').textContent;
+                    currentCardPlaying = index;
+                }
+            });
+        });
+
+        audioElements.forEach((audio, index) => {
+            audio.addEventListener('ended', () => {
+                playButtons[index].classList.remove('playing');
+                playButtons[index].querySelector('svg').innerHTML = '<path d="M8 5v14l11-7z"/>';
+                nowPlaying.classList.remove('visible');
+                currentCardPlaying = -1;
+                bgMusic.play(); bgMusicPlaying = true;
+                musicControl.classList.add('playing');
+                controlIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+                nowPlaying.classList.add('visible');
+                trackName.textContent = 'Background Music';
+            });
+        });
+
+        document.querySelectorAll('.gallery-card').forEach((card, index) => {
+            card.addEventListener('click', () => playButtons[index].click());
+        });
+    </script>
+</body>
+</html>
